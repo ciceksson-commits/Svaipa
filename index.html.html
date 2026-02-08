@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Swipe Spel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #000000;
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            touch-action: none;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 500px;
+            padding: 15px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+        }
+
+        .signature {
+            position: fixed;
+            bottom: 10px;
+            right: 15px;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 12px;
+            font-style: italic;
+            z-index: 1000;
+        }
+
+        .record-display {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.2);
+        }
+
+        .record-label {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .record-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #ff6b00;
+        }
+
+        .new-record {
+            background: linear-gradient(135deg, #ff6b00 0%, #ff0000 100%);
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        .new-record .record-label,
+        .new-record .record-value {
+            color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .game-area {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(255, 255, 255, 0.3);
+            text-align: center;
+        }
+
+        .score-display {
+            font-size: 72px;
+            font-weight: bold;
+            color: #ff6b00;
+            margin-bottom: 20px;
+        }
+
+        .timer-display {
+            font-size: 32px;
+            color: #ff0000;
+            margin-bottom: 30px;
+        }
+
+        .swipe-zone {
+            width: 100%;
+            height: 450px;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            touch-action: none;
+            border: 2px solid #ff6b00;
+        }
+
+        /* Responsiv för större skärmar */
+        @media (min-width: 768px) {
+            .swipe-zone {
+                height: 600px;
+            }
+
+            .direction-indicator {
+                font-size: 96px !important;
+            }
+
+            .direction-text {
+                font-size: 36px !important;
+            }
+
+            .score-display {
+                font-size: 96px !important;
+            }
+
+            .timer-display {
+                font-size: 48px !important;
+            }
+
+            .record-value {
+                font-size: 48px !important;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .swipe-zone {
+                height: 700px;
+            }
+        }
+
+        .direction-indicator {
+            font-size: 64px;
+            margin-bottom: 15px;
+        }
+
+        .direction-text {
+            font-size: 28px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .start-button {
+            background: linear-gradient(135deg, #ff6b00 0%, #ff0000 100%);
+            color: white;
+            border: none;
+            padding: 20px 60px;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(255, 107, 0, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s, opacity 0.3s;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+        }
+
+        .start-button:hover {
+            transform: translate(-50%, -50%) translateY(-2px);
+            box-shadow: 0 15px 40px rgba(255, 107, 0, 0.5);
+        }
+
+        .start-button:active {
+            transform: translate(-50%, -50%) translateY(0);
+        }
+
+        .start-button:disabled {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .start-button.visible {
+            opacity: 1;
+        }
+
+        @media (min-width: 768px) {
+            .start-button {
+                padding: 30px 80px;
+                font-size: 32px;
+            }
+        }
+
+        /* Fire particle animation */
+        .fire-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: radial-gradient(circle, #ffff00 0%, #ff6b00 30%, #ff0000 60%, transparent 100%);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: fireRise 0.8s ease-out forwards;
+            box-shadow: 0 0 10px #ff6b00, 0 0 20px #ff0000;
+        }
+
+        @keyframes fireRise {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-150px) scale(0.3);
+                opacity: 0;
+            }
+        }
+
+        .shake {
+            animation: shake 0.3s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="record-display" id="recordDisplay">
+            <div class="record-label">PERSONLIGT REKORD</div>
+            <div class="record-value" id="recordValue">0</div>
+        </div>
+
+        <div class="game-area">
+            <div class="score-display" id="score">0</div>
+            <div class="timer-display" id="timer">30</div>
+            
+            <div class="swipe-zone" id="swipeZone">
+                <div class="direction-indicator" id="directionIcon">👆</div>
+                <div class="direction-text" id="directionText">SVAIPA UPP</div>
+                <button class="start-button visible" id="startButton">START</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="signature">Zaffer Cicek</div>
+
+    <script>
+        // Ljud med Web Audio API
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSuccessSound(comboLevel = 0) {
+            const now = audioContext.currentTime;
+            
+            // Bas-frekvens ökar med combo för mer satisfaction
+            const baseFreq = 600 + (comboLevel * 50);
+            const topFreq = 1000 + (comboLevel * 100);
+            
+            // Huvudton - super satisfying "pling"
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            oscillator.type = 'sine';
+            
+            oscillator.frequency.setValueAtTime(baseFreq, now);
+            oscillator.frequency.exponentialRampToValueAtTime(topFreq, now + 0.08);
+            
+            gainNode.gain.setValueAtTime(0.4, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+            
+            oscillator.start(now);
+            oscillator.stop(now + 0.15);
+            
+            // Extra "sparkle" ton för mer dopamin
+            const sparkle = audioContext.createOscillator();
+            const sparkleGain = audioContext.createGain();
+            
+            sparkle.connect(sparkleGain);
+            sparkleGain.connect(audioContext.destination);
+            sparkle.type = 'sine';
+            
+            sparkle.frequency.setValueAtTime(topFreq * 2, now + 0.04);
+            sparkle.frequency.exponentialRampToValueAtTime(topFreq * 3, now + 0.12);
+            
+            sparkleGain.gain.setValueAtTime(0.2, now + 0.04);
+            sparkleGain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+            
+            sparkle.start(now + 0.04);
+            sparkle.stop(now + 0.15);
+            
+            // Lägg till bas-"thump" för mer punch
+            const bass = audioContext.createOscillator();
+            const bassGain = audioContext.createGain();
+            
+            bass.connect(bassGain);
+            bassGain.connect(audioContext.destination);
+            bass.type = 'sine';
+            
+            bass.frequency.setValueAtTime(100, now);
+            bass.frequency.exponentialRampToValueAtTime(60, now + 0.1);
+            
+            bassGain.gain.setValueAtTime(0.3, now);
+            bassGain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+            
+            bass.start(now);
+            bass.stop(now + 0.12);
+            
+            // Varje 5:e swipe - extra "combo-bonus" ljud
+            if (comboLevel > 0 && comboLevel % 5 === 0) {
+                const comboOsc = audioContext.createOscillator();
+                const comboGain = audioContext.createGain();
+                
+                comboOsc.connect(comboGain);
+                comboGain.connect(audioContext.destination);
+                comboOsc.type = 'square';
+                
+                comboOsc.frequency.setValueAtTime(1500, now + 0.15);
+                comboOsc.frequency.exponentialRampToValueAtTime(2000, now + 0.3);
+                
+                comboGain.gain.setValueAtTime(0.25, now + 0.15);
+                comboGain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                
+                comboOsc.start(now + 0.15);
+                comboOsc.stop(now + 0.35);
+            }
+            
+            // Varje 10:e - MEGA combo ljud
+            if (comboLevel > 0 && comboLevel % 10 === 0) {
+                setTimeout(() => {
+                    const megaOsc1 = audioContext.createOscillator();
+                    const megaOsc2 = audioContext.createOscillator();
+                    const megaGain = audioContext.createGain();
+                    
+                    megaOsc1.type = 'sawtooth';
+                    megaOsc2.type = 'sine';
+                    megaOsc1.frequency.setValueAtTime(523.25, audioContext.currentTime);
+                    megaOsc2.frequency.setValueAtTime(783.99, audioContext.currentTime);
+                    
+                    megaGain.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    megaGain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                    
+                    megaOsc1.connect(megaGain);
+                    megaOsc2.connect(megaGain);
+                    megaGain.connect(audioContext.destination);
+                    megaOsc1.start(audioContext.currentTime);
+                    megaOsc2.start(audioContext.currentTime);
+                    megaOsc1.stop(audioContext.currentTime + 0.3);
+                    megaOsc2.stop(audioContext.currentTime + 0.3);
+                }, 150);
+            }
+        }
+
+        function playErrorSound() {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+            oscillator.type = 'sawtooth';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.2);
+        }
+
+        function playRecordSound() {
+            // Kort och kraftfullt rekordljud (1 sekund)
+            const now = audioContext.currentTime;
+            
+            // Snabb stigande ton
+            const osc1 = audioContext.createOscillator();
+            const gain1 = audioContext.createGain();
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(400, now);
+            osc1.frequency.exponentialRampToValueAtTime(1200, now + 0.5);
+            gain1.gain.setValueAtTime(0.4, now);
+            gain1.gain.exponentialRampToValueAtTime(0.01, now + 1);
+            osc1.connect(gain1);
+            gain1.connect(audioContext.destination);
+            osc1.start(now);
+            osc1.stop(now + 1);
+            
+            // Kraftig bas
+            const bass = audioContext.createOscillator();
+            const bassGain = audioContext.createGain();
+            bass.type = 'sine';
+            bass.frequency.setValueAtTime(100, now);
+            bassGain.gain.setValueAtTime(0.5, now);
+            bassGain.gain.exponentialRampToValueAtTime(0.01, now + 1);
+            bass.connect(bassGain);
+            bassGain.connect(audioContext.destination);
+            bass.start(now);
+            bass.stop(now + 1);
+        }
+
+        function playStartSound() {
+            // KRAFTFULL STARTSEKVENS
+            const now = audioContext.currentTime;
+            
+            // White noise whoosh
+            const noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate * 0.4, audioContext.sampleRate);
+            const noiseData = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseBuffer.length; i++) {
+                noiseData[i] = Math.random() * 2 - 1;
+            }
+            
+            const noise = audioContext.createBufferSource();
+            noise.buffer = noiseBuffer;
+            const noiseFilter = audioContext.createBiquadFilter();
+            noiseFilter.type = 'highpass';
+            noiseFilter.frequency.setValueAtTime(2000, now);
+            noiseFilter.frequency.exponentialRampToValueAtTime(8000, now + 0.4);
+            
+            const noiseGain = audioContext.createGain();
+            noiseGain.gain.setValueAtTime(0.4, now);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+            
+            noise.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(audioContext.destination);
+            noise.start(now);
+            noise.stop(now + 0.4);
+            
+            // Power-up toner
+            const powerUpTimes = [0.15, 0.2, 0.25, 0.3];
+            const powerUpFreqs = [220, 330, 440, 660];
+            
+            powerUpTimes.forEach((time, index) => {
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(powerUpFreqs[index], now + time);
+                gain.gain.setValueAtTime(0.3, now + time);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + time + 0.1);
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                osc.start(now + time);
+                osc.stop(now + time + 0.1);
+            });
+            
+            // Explosiv avslutning
+            const explosion1 = audioContext.createOscillator();
+            const explosionGain = audioContext.createGain();
+            explosion1.type = 'sawtooth';
+            explosion1.frequency.setValueAtTime(880, now + 0.35);
+            explosionGain.gain.setValueAtTime(0.5, now + 0.35);
+            explosionGain.gain.exponentialRampToValueAtTime(0.01, now + 0.65);
+            explosion1.connect(explosionGain);
+            explosionGain.connect(audioContext.destination);
+            explosion1.start(now + 0.35);
+            explosion1.stop(now + 0.65);
+        }
+
+        function playEndSound() {
+            // Tickande klocka i ca 1 sekund
+            const now = audioContext.currentTime;
+            const tickTimes = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9];
+            
+            tickTimes.forEach(time => {
+                const tick = audioContext.createOscillator();
+                const tickGain = audioContext.createGain();
+                
+                tick.type = 'sine';
+                tick.frequency.setValueAtTime(1000, now + time);
+                
+                tickGain.gain.setValueAtTime(0.3, now + time);
+                tickGain.gain.exponentialRampToValueAtTime(0.01, now + time + 0.05);
+                
+                tick.connect(tickGain);
+                tickGain.connect(audioContext.destination);
+                tick.start(now + time);
+                tick.stop(now + time + 0.05);
+            });
+        }
+
+        function speak(text) {
+            speechSynthesis.cancel();
+            
+            setTimeout(() => {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'sv-SE';
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+                
+                const voices = speechSynthesis.getVoices();
+                const swedishVoice = voices.find(voice => voice.lang.startsWith('sv'));
+                if (swedishVoice) {
+                    utterance.voice = swedishVoice;
+                }
+                
+                speechSynthesis.speak(utterance);
+            }, 100);
+        }
+
+        // Eldeffekt funktion
+        function createFireEffect(x, y, direction) {
+            const particleCount = 15;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'fire-particle';
+                
+                // Positionera partikeln
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+                
+                // Variera storlek lite
+                const size = 6 + Math.random() * 6;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                
+                // Lägg till slumpmässig rörelse baserad på riktning
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 50 + Math.random() * 100;
+                const offsetX = Math.cos(angle) * distance;
+                const offsetY = Math.sin(angle) * distance - 150;
+                
+                particle.style.setProperty('--offset-x', offsetX + 'px');
+                particle.style.setProperty('--offset-y', offsetY + 'px');
+                
+                swipeZone.appendChild(particle);
+                
+                setTimeout(() => particle.remove(), 800);
+            }
+        }
+
+        // Spelvariabler
+        let score = 0;
+        let timeLeft = 30;
+        let gameActive = false;
+        let timerInterval = null;
+        let personalRecord = parseInt(localStorage.getItem('swipeRecord') || '0');
+        let newRecordAchieved = false;
+
+        const directions = ['up', 'right', 'down', 'left'];
+        const directionIcons = { up: '👆', right: '👉', down: '👇', left: '👈' };
+        const directionTexts = { up: 'SVAIPA UPP', right: 'SVAIPA HÖGER', down: 'SVAIPA NER', left: 'SVAIPA VÄNSTER' };
+        
+        let currentDirectionIndex = 0;
+
+        // Element
+        const scoreDisplay = document.getElementById('score');
+        const timerDisplay = document.getElementById('timer');
+        const swipeZone = document.getElementById('swipeZone');
+        const startButton = document.getElementById('startButton');
+        const directionIcon = document.getElementById('directionIcon');
+        const directionText = document.getElementById('directionText');
+        const recordDisplay = document.getElementById('recordDisplay');
+        const recordValue = document.getElementById('recordValue');
+
+        recordValue.textContent = personalRecord;
+
+        function updateDirection() {
+            const direction = directions[currentDirectionIndex];
+            directionIcon.textContent = directionIcons[direction];
+            directionText.textContent = directionTexts[direction];
+        }
+
+        function startGame() {
+            score = 0;
+            timeLeft = 30;
+            gameActive = true;
+            currentDirectionIndex = 0;
+            newRecordAchieved = false;
+            
+            scoreDisplay.textContent = score;
+            timerDisplay.textContent = timeLeft;
+            startButton.disabled = true;
+            startButton.classList.remove('visible');
+            
+            updateDirection();
+            recordDisplay.classList.remove('new-record');
+
+            playStartSound();
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            startButton.disabled = false;
+            startButton.classList.add('visible');
+
+            playEndSound();
+
+            let wasNewRecord = false;
+            if (score > personalRecord) {
+                wasNewRecord = true;
+                personalRecord = score;
+                localStorage.setItem('swipeRecord', personalRecord);
+                recordValue.textContent = personalRecord;
+            }
+
+            // Läs upp resultatet
+            setTimeout(() => {
+                if (wasNewRecord) {
+                    speak(`Grattis! Nytt personligt rekord! Du fick ${score} poäng!`);
+                } else {
+                    speak(`Spelet är slut. Du fick ${score} poäng. Ditt rekord är ${personalRecord} poäng.`);
+                }
+            }, 1200);
+        }
+
+        function handleCorrectSwipe(x, y) {
+            score++;
+            scoreDisplay.textContent = score;
+            playSuccessSound(score); // Skicka score för combo-effekter
+            
+            // Skapa eldeffekt
+            createFireEffect(x, y, directions[currentDirectionIndex]);
+
+            if (score > personalRecord && !newRecordAchieved) {
+                newRecordAchieved = true;
+                recordDisplay.classList.add('new-record');
+                recordValue.textContent = score;
+                playRecordSound();
+                speak('Rekord!');
+            } else if (newRecordAchieved) {
+                recordValue.textContent = score;
+            }
+
+            currentDirectionIndex = (currentDirectionIndex + 1) % directions.length;
+            updateDirection();
+        }
+
+        function handleWrongSwipe() {
+            playErrorSound();
+            swipeZone.classList.add('shake');
+            setTimeout(() => swipeZone.classList.remove('shake'), 300);
+        }
+
+        // Touch-hantering
+        let touchStartX = 0;
+        let touchStartY = 0;
+        const minSwipeDistance = 50;
+
+        swipeZone.addEventListener('touchstart', (e) => {
+            if (!gameActive) return;
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        });
+
+        swipeZone.addEventListener('touchend', (e) => {
+            if (!gameActive) return;
+
+            const touchEndX = e.changedTouches[0].clientX;
+            const touchEndY = e.changedTouches[0].clientY;
+
+            const deltaX = touchEndX - touchStartX;
+            const deltaY = touchEndY - touchStartY;
+
+            const absDeltaX = Math.abs(deltaX);
+            const absDeltaY = Math.abs(deltaY);
+
+            if (absDeltaX < minSwipeDistance && absDeltaY < minSwipeDistance) return;
+
+            let detectedDirection;
+
+            if (absDeltaX > absDeltaY) {
+                detectedDirection = deltaX > 0 ? 'right' : 'left';
+            } else {
+                detectedDirection = deltaY > 0 ? 'down' : 'up';
+            }
+
+            const expectedDirection = directions[currentDirectionIndex];
+
+            if (detectedDirection === expectedDirection) {
+                handleCorrectSwipe(touchEndX, touchEndY);
+            } else {
+                handleWrongSwipe();
+            }
+        });
+
+        // Mus-hantering för desktop
+        let mouseStartX = 0;
+        let mouseStartY = 0;
+        let isMouseDown = false;
+
+        swipeZone.addEventListener('mousedown', (e) => {
+            if (!gameActive) return;
+            isMouseDown = true;
+            mouseStartX = e.clientX;
+            mouseStartY = e.clientY;
+        });
+
+        swipeZone.addEventListener('mouseup', (e) => {
+            if (!gameActive || !isMouseDown) return;
+            isMouseDown = false;
+
+            const mouseEndX = e.clientX;
+            const mouseEndY = e.clientY;
+
+            const deltaX = mouseEndX - mouseStartX;
+            const deltaY = mouseEndY - mouseStartY;
+
+            const absDeltaX = Math.abs(deltaX);
+            const absDeltaY = Math.abs(deltaY);
+
+            if (absDeltaX < minSwipeDistance && absDeltaY < minSwipeDistance) return;
+
+            let detectedDirection;
+
+            if (absDeltaX > absDeltaY) {
+                detectedDirection = deltaX > 0 ? 'right' : 'left';
+            } else {
+                detectedDirection = deltaY > 0 ? 'down' : 'up';
+            }
+
+            const expectedDirection = directions[currentDirectionIndex];
+
+            if (detectedDirection === expectedDirection) {
+                const rect = swipeZone.getBoundingClientRect();
+                handleCorrectSwipe(mouseEndX - rect.left, mouseEndY - rect.top);
+            } else {
+                handleWrongSwipe();
+            }
+        });
+
+        startButton.addEventListener('click', startGame);
+
+        window.speechSynthesis.onvoiceschanged = () => {
+            window.speechSynthesis.getVoices();
+        };
+
+        document.addEventListener('gesturestart', (e) => e.preventDefault());
+        document.addEventListener('gesturechange', (e) => e.preventDefault());
+        document.addEventListener('gestureend', (e) => e.preventDefault());
+        
+        document.body.addEventListener('touchmove', (e) => {
+            if (gameActive) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    </script>
+</body>
+</html>
